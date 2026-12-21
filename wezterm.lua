@@ -51,7 +51,11 @@ wezterm.on("format-tab-title", function(tab)
   local title = basename(cwd and cwd.file_path)
     or basename(pane.foreground_process_name)
     or "term"
-  return string.format(" %d:%s ", tab.tab_index + 1, title:sub(1, 18))
+  local cutoff = utf8.offset(title, 19)
+  if cutoff then
+    title = title:sub(1, cutoff - 1)
+  end
+  return string.format(" %d:%s ", tab.tab_index + 1, title)
 end)
 
 -- Status bar plugins
