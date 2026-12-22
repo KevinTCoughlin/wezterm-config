@@ -248,8 +248,14 @@ end
 --- @return string Truncated string
 function M.truncate(str, max_len, suffix)
   suffix = suffix or "..."
+  if max_len <= 0 then
+    return ""
+  end
   if #str <= max_len then
     return str
+  end
+  if max_len <= #suffix then
+    return suffix:sub(1, max_len)
   end
   return str:sub(1, max_len - #suffix) .. suffix
 end
