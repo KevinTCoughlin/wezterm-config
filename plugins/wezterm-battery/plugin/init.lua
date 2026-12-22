@@ -135,7 +135,11 @@ local function merge_opts(user_opts)
         end
       end
     else
-      opts[k] = user_opts[k] ~= nil and user_opts[k] or v
+      if user_opts[k] ~= nil then
+        opts[k] = user_opts[k]
+      else
+        opts[k] = v
+      end
     end
   end
 
