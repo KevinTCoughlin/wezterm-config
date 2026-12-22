@@ -1,13 +1,27 @@
+local wezterm_mock = {
+  log_error = function() end,
+  log_info = function() end,
+  log_warn = function() end,
+  target_triple = "x86_64-unknown-linux-gnu",
+}
+
 package.preload.wezterm = function()
-  return {
-    log_error = function() end,
-    log_info = function() end,
-    log_warn = function() end,
-    target_triple = "x86_64-unknown-linux-gnu",
-  }
+  return wezterm_mock
 end
 
 local lib = require("plugins.lib")
+
+-- Platform detection uses wezterm.target_triple rather than unexported OSTYPE.
+wezterm_mock.target_triple = "aarch64-apple-darwin"
+assert(lib.is_macos() == true, "expected is_macos() == true for aarch64-apple-darwin")
+wezterm_mock.target_triple = "x86_64-apple-darwin"
+assert(lib.is_macos() == true, "expected is_macos() == true for x86_64-apple-darwin")
+wezterm_mock.target_triple = "x86_64-unknown-linux-gnu"
+assert(lib.is_macos() == false, "expected is_macos() == false for linux")
+wezterm_mock.target_triple = "x86_64-pc-windows-msvc"
+assert(lib.is_macos() == false, "expected is_macos() == false for windows")
+assert(lib.is_windows() == true, "expected is_windows() == true for windows")
+wezterm_mock.target_triple = "x86_64-unknown-linux-gnu"
 
 -- Normal truncation preserves suffix and stays within max_len.
 assert(lib.truncate("hello", 10) == "hello")

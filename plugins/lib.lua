@@ -101,13 +101,12 @@ end
 --- Platform detection helpers
 --- @return boolean true if running on macOS
 function M.is_macos()
-  local ostype = os.getenv("OSTYPE") or ""
-  return ostype:match("darwin") ~= nil
+  return (wezterm.target_triple or ""):find("darwin") ~= nil
 end
 
 --- @return boolean true if running on Windows
 function M.is_windows()
-  return wezterm.target_triple:find("windows") ~= nil
+  return (wezterm.target_triple or ""):find("windows") ~= nil
 end
 
 -------------------------------------------------------------------------------
