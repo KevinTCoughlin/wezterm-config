@@ -80,3 +80,11 @@ assert(format_tab_title({
     current_working_dir = { file_path = "/12345678901234567éx" },
   },
 }) == " 1:12345678901234567é ")
+
+assert(format_tab_title({
+  tab_index = 0,
+  active_pane = {
+    current_working_dir = { file_path = "/work/project//" },
+    foreground_process_name = "/bin/bash",
+  },
+}) == " 1:project ")

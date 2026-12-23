@@ -42,7 +42,7 @@ local function basename(path)
   if type(path) ~= "string" or path == "" then
     return nil
   end
-  return path:match("([^/\\]+)[/\\]?$")
+  return path:match("([^/\\]+)[/\\]*$")
 end
 
 wezterm.on("format-tab-title", function(tab)
