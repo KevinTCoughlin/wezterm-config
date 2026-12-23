@@ -186,8 +186,20 @@ end
 --- @param state table Current state
 --- @param template table State template
 function M.reset_state(state, template)
+  for k in pairs(state) do
+    if template[k] == nil then
+      state[k] = nil
+    end
+  end
   for k, v in pairs(template) do
-    state[k] = v
+    if type(v) == "table" then
+      state[k] = {}
+      for tk, tv in pairs(v) do
+        state[k][tk] = tv
+      end
+    else
+      state[k] = v
+    end
   end
 end
 
