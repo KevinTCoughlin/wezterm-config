@@ -101,13 +101,12 @@ end
 --- Platform detection helpers
 --- @return boolean true if running on macOS
 function M.is_macos()
-  local ostype = os.getenv("OSTYPE") or ""
-  return ostype:match("darwin") ~= nil
+  return (wezterm.target_triple or ""):find("darwin") ~= nil
 end
 
 --- @return boolean true if running on Windows
 function M.is_windows()
-  return wezterm.target_triple:find("windows") ~= nil
+  return (wezterm.target_triple or ""):find("windows") ~= nil
 end
 
 -------------------------------------------------------------------------------
@@ -187,8 +186,20 @@ end
 --- @param state table Current state
 --- @param template table State template
 function M.reset_state(state, template)
+  for k in pairs(state) do
+    if template[k] == nil then
+      state[k] = nil
+    end
+  end
   for k, v in pairs(template) do
-    state[k] = v
+    if type(v) == "table" then
+      state[k] = {}
+      for tk, tv in pairs(v) do
+        state[k][tk] = tv
+      end
+    else
+      state[k] = v
+    end
   end
 end
 
@@ -248,8 +259,14 @@ end
 --- @return string Truncated string
 function M.truncate(str, max_len, suffix)
   suffix = suffix or "..."
+  if max_len <= 0 then
+    return ""
+  end
   if #str <= max_len then
     return str
+  end
+  if max_len <= #suffix then
+    return suffix:sub(1, max_len)
   end
   return str:sub(1, max_len - #suffix) .. suffix
 end
