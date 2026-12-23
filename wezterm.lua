@@ -137,7 +137,8 @@ config.term = "xterm-256color"
 -- ─────────────────────────────────────────────────────────────────────────────
 config.leader = { key = "a", mods = "CTRL", timeout_milliseconds = 1000 }
 
-config.keys = {
+config.keys = config.keys or {}
+local user_keys = {
   -- Splits
   { key = "|", mods = "LEADER|SHIFT", action = wezterm.action.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
   { key = "-", mods = "LEADER", action = wezterm.action.SplitVertical({ domain = "CurrentPaneDomain" }) },
@@ -181,6 +182,10 @@ config.keys = {
   -- Reload
   { key = "r", mods = "LEADER", action = wezterm.action.ReloadConfiguration },
 }
+
+for _, binding in ipairs(user_keys) do
+  table.insert(config.keys, binding)
+end
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Misc
