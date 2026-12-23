@@ -1,13 +1,21 @@
 -- WezTerm config — native multiplexer, no tmux needed
 -- Material You, Ollama, and Battery plugins for status bar
 
-local config_source = debug.getinfo(1, "S").source
-local config_dir = config_source:match("^@(.+[/\\])")
+local wezterm = require("wezterm")
+
+local config_dir = wezterm.config_dir
+if type(config_dir) == "string" and config_dir ~= "" then
+  if not config_dir:match("[/\\]$") then
+    config_dir = config_dir .. "/"
+  end
+elseif type(debug) == "table" and type(debug.getinfo) == "function" then
+  local config_source = debug.getinfo(1, "S").source
+  config_dir = type(config_source) == "string" and config_source:match("^@(.+[/\\])") or nil
+end
 if config_dir then
   package.path = config_dir .. "?.lua;" .. config_dir .. "?/init.lua;" .. package.path
 end
 
-local wezterm = require("wezterm")
 local material_you = require("plugins.material-you.init")
 local ollama = require("plugins.wezterm-ollama/plugin/init")
 local battery = require("plugins.wezterm-battery/plugin/init")

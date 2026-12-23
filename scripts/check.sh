@@ -30,7 +30,11 @@ if command -v wezterm >/dev/null 2>&1; then
     echo "error: expected WezTerm $WEZTERM_EXPECTED_VERSION, found: $wezterm_version" >&2
     exit 1
   fi
-  wezterm --config-file "$repo_root/wezterm.lua" show-keys --key-table default >/dev/null
+  keys_output="$(wezterm --config-file "$repo_root/wezterm.lua" show-keys --key-table default)"
+  if [[ "$keys_output" != *"LEADER"* ]]; then
+    echo "error: wezterm.lua failed to load custom LEADER keybindings" >&2
+    exit 1
+  fi
 elif [[ "${REQUIRE_WEZTERM:-0}" == "1" || "${CI:-}" == "true" || "${CI:-}" == "1" ]]; then
   echo "error: wezterm is required for configuration validation" >&2
   exit 1
