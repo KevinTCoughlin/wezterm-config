@@ -88,3 +88,28 @@ assert(format_tab_title({
     foreground_process_name = "/bin/bash",
   },
 }) == " 1:project ")
+
+-- WezTerm's embedded Lua omits the `debug` library and provides `wezterm.config_dir`.
+local saved_debug = _G.debug
+local saved_path = package.path
+local real_wezterm_preload = package.preload.wezterm
+local observed_path
+local ok_no_debug, no_debug_config = pcall(function()
+  _G.debug = nil
+  package.loaded.wezterm = nil
+  package.preload.wezterm = function()
+    local wt = real_wezterm_preload()
+    wt.config_dir = "/tmp/wezterm-config-test"
+    return wt
+  end
+  local cfg = dofile("wezterm.lua")
+  observed_path = package.path
+  return cfg
+end)
+_G.debug = saved_debug
+package.path = saved_path
+package.preload.wezterm = real_wezterm_preload
+package.loaded.wezterm = nil
+assert(ok_no_debug, "wezterm.lua failed without debug library: " .. tostring(no_debug_config))
+assert(type(no_debug_config) == "table")
+assert(observed_path:find("/tmp/wezterm-config-test/?.lua;", 1, true), "config_dir was not added to package.path")
