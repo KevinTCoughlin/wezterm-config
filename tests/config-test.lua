@@ -36,7 +36,10 @@ end
 
 package.preload["plugins.wezterm-ollama/plugin/init"] = function()
   return {
-    apply_to_config = function()
+    apply_to_config = function(cfg)
+      cfg.keys = cfg.keys or {}
+      table.insert(cfg.keys, { key = "i", mods = "LEADER", action = "ollama-select-model" })
+      table.insert(cfg.keys, { key = "o", mods = "LEADER", action = "ollama-quick-chat" })
       return {}
     end,
     get_status_elements = function()
@@ -58,6 +61,21 @@ end
 
 local config = dofile("wezterm.lua")
 assert(type(config) == "table")
+
+-- Plugin keybindings registered via apply_to_config must survive user key definitions.
+local has_ollama_select, has_ollama_chat, has_reload = false, false, false
+for _, binding in ipairs(config.keys or {}) do
+  if binding.mods == "LEADER" and binding.key == "i" and binding.action == "ollama-select-model" then
+    has_ollama_select = true
+  elseif binding.mods == "LEADER" and binding.key == "o" and binding.action == "ollama-quick-chat" then
+    has_ollama_chat = true
+  elseif binding.mods == "LEADER" and binding.key == "r" then
+    has_reload = true
+  end
+end
+assert(has_ollama_select, "ollama LEADER+i keybinding was overwritten")
+assert(has_ollama_chat, "ollama LEADER+o keybinding was overwritten")
+assert(has_reload, "user LEADER+r keybinding missing")
 
 local format_tab_title = assert(events["format-tab-title"])
 assert(format_tab_title({
