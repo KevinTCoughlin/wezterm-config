@@ -138,7 +138,11 @@ function M.merge_opts(defaults, user_opts)
       end
     else
       -- Override scalar values
-      opts[k] = user_opts[k] ~= nil and user_opts[k] or v
+      if user_opts[k] ~= nil then
+        opts[k] = user_opts[k]
+      else
+        opts[k] = v
+      end
     end
   end
 
