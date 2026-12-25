@@ -113,6 +113,24 @@ end
 -- Configuration Merging
 -------------------------------------------------------------------------------
 
+local function merge_table(defaults, overrides)
+  local result = {}
+  for key, value in pairs(defaults) do
+    if type(value) == "table" then
+      local nested = overrides[key]
+      result[key] = merge_table(value, type(nested) == "table" and nested or {})
+    else
+      result[key] = value
+    end
+  end
+  for key, value in pairs(overrides) do
+    if type(defaults[key]) ~= "table" or type(value) ~= "table" then
+      result[key] = value
+    end
+  end
+  return result
+end
+
 --- Deep merge user options with defaults
 --- Handles nested tables and preserves user overrides
 --- @param defaults table Default configuration options
@@ -124,17 +142,8 @@ function M.merge_opts(defaults, user_opts)
 
   for k, v in pairs(defaults) do
     if type(v) == "table" then
-      -- Deep copy default table
-      opts[k] = {}
-      for tk, tv in pairs(v) do
-        opts[k][tk] = tv
-      end
-      -- Merge user overrides
-      if user_opts[k] and type(user_opts[k]) == "table" then
-        for tk, tv in pairs(user_opts[k]) do
-          opts[k][tk] = tv
-        end
-      end
+      local overrides = user_opts[k]
+      opts[k] = merge_table(v, type(overrides) == "table" and overrides or {})
     else
       -- Override scalar values
       if user_opts[k] ~= nil then
