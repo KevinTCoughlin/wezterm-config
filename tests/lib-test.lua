@@ -59,3 +59,11 @@ assert(state.items.a == 1, "expected nested table reset to template value")
 
 state.items.a = 42
 assert(template.items.a == 1, "mutating reset state must not corrupt template")
+
+-- A partial override must preserve sibling defaults at every depth.
+local opts = lib.merge_opts(
+  { style = { text = { bold = true, size = 12 } } },
+  { style = { text = { bold = false } } }
+)
+assert(opts.style.text.size == 12, "nested override dropped the default size")
+assert(opts.style.text.bold == false)
