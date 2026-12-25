@@ -17,13 +17,17 @@ M.debug_mode = os.getenv("WEZTERM_DEBUG") == "1"
 --- @param timeout_secs number Timeout in seconds (default: 5)
 --- @return boolean success, string output, string stderr
 function M.safe_run(cmd, timeout_secs)
-  if type(cmd) == "string" then
-    error("safe_run() requires array form: {cmd, arg1, arg2, ...} not string")
+  if type(cmd) ~= "table" or type(cmd[1]) ~= "string" or cmd[1] == "" then
+    error("safe_run() requires a non-empty array form: {cmd, arg1, arg2, ...}")
   end
   
   timeout_secs = timeout_secs or 5
   local start_time = os.time()
-  local success, output, stderr = wezterm.run_child_process(cmd)
+  local ok, success, output, stderr = pcall(wezterm.run_child_process, cmd)
+  if not ok then
+    local reason = tostring(success):match("^[^\n]*")
+    success, output, stderr = false, nil, cmd[1] .. ": " .. reason
+  end
   local elapsed = os.time() - start_time
   
   if M.debug_mode then
@@ -52,7 +56,7 @@ function M.mkdir_p(path)
     return false
   end
   
-  local success, output, stderr = M.safe_run({"mkdir", "-p", path})
+  local success, output, stderr = M.safe_run({"mkdir", "-p", "--", path})
   if not success then
     wezterm.log_error(string.format("[ERROR] mkdir_p failed for %s: %s", path, stderr or "unknown error"))
     return false
