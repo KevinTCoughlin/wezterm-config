@@ -67,3 +67,39 @@ local opts = lib.merge_opts(
 )
 assert(opts.style.text.size == 12, "nested override dropped the default size")
 assert(opts.style.text.bold == false)
+
+-- safe_run must validate non-empty command arrays and catch errors raised by
+-- wezterm.run_child_process (e.g., missing or non-executable programs).
+for _, bad_cmd in ipairs({ "ls", {}, 123 }) do
+  local ok_bad = pcall(lib.safe_run, bad_cmd)
+  assert(not ok_bad, "safe_run must reject invalid command: " .. tostring(bad_cmd))
+end
+do
+  local ok_nil = pcall(lib.safe_run, nil)
+  assert(not ok_nil, "safe_run must reject nil command")
+
+  wezterm_mock.run_child_process = function()
+    error("No such file or directory (os error 2)\nstack traceback:\n\t[C]: in ?", 0)
+  end
+  local call_ok, success, stdout, stderr = pcall(lib.safe_run, { "/nonexistent/tool" })
+  assert(call_ok, "safe_run must catch errors raised by run_child_process: " .. tostring(success))
+  assert(success == false and stdout == nil, "safe_run must return false, nil on spawn error")
+  assert(type(stderr) == "string" and stderr:find("No such file or directory", 1, true),
+    "safe_run must return error reason in stderr, got: " .. tostring(stderr))
+
+  -- mkdir_p must return false cleanly when run_child_process raises.
+  local mk_call_ok, mk_res = pcall(lib.mkdir_p, "/tmp/should-not-crash")
+  assert(mk_call_ok and mk_res == false, "mkdir_p must return false instead of raising on spawn error")
+
+  -- mkdir_p must pass "--" before the path so leading hyphens are not parsed as flags.
+  local captured_cmd = nil
+  wezterm_mock.run_child_process = function(cmd)
+    captured_cmd = cmd
+    return true, "", ""
+  end
+  assert(lib.mkdir_p("-weird-dir") == true, "mkdir_p must succeed for dash-prefixed directory")
+  assert(captured_cmd and captured_cmd[1] == "mkdir" and captured_cmd[2] == "-p"
+    and captured_cmd[3] == "--" and captured_cmd[4] == "-weird-dir",
+    "mkdir_p must separate flags from path with '--', got: " .. table.concat(captured_cmd or {}, " "))
+  wezterm_mock.run_child_process = nil
+end
