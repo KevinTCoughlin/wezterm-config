@@ -36,3 +36,52 @@ assert(elements[2].Text == opts.icons.charging)
 local merged = lib.merge_opts({ enabled = true, nested = { flag = true } }, { enabled = false })
 assert(merged.enabled == false, "lib.merge_opts dropped explicit false override")
 assert(merged.nested.flag == true)
+
+-- Non-finite time_to_full/time_to_empty (e.g. math.huge when draw is 0) must
+-- yield nil instead of crashing Lua 5.4 string.format("%d") or printing garbage.
+local refresh_opts = battery.apply_to_config({}, {
+  cache_ttl = 0,
+  show_time = true,
+  show_percentage = true,
+})
+
+battery_info[1] = {
+  state = "Charging",
+  state_of_charge = 0.75,
+  time_to_full = math.huge,
+}
+local inf_charge = battery.get_battery_info(refresh_opts)
+assert(inf_charge.percentage == 75, "expected percentage 75, got " .. tostring(inf_charge.percentage))
+assert(
+  inf_charge.time_remaining == nil,
+  "expected nil time_remaining for math.huge, got " .. tostring(inf_charge.time_remaining)
+)
+
+battery_info[1] = {
+  state = "Discharging",
+  state_of_charge = 0.5,
+  time_to_empty = math.huge,
+}
+local inf_discharge = battery.get_battery_info(refresh_opts)
+assert(inf_discharge.time_remaining == nil, "expected nil time_remaining for infinite discharge time")
+
+-- Missing or NaN state_of_charge must fall back to nil percentage / unknown icon.
+battery_info[1] = {
+  state = "Unknown",
+  state_of_charge = nil,
+}
+local nil_soc = battery.get_battery_info(refresh_opts)
+assert(nil_soc.percentage == nil, "expected nil percentage when state_of_charge is nil")
+local nil_soc_elems = battery.get_status_elements(refresh_opts)
+assert(nil_soc_elems[2].Text == refresh_opts.icons.unknown, "expected unknown icon for nil state_of_charge")
+
+battery_info[1] = {
+  state = "Charging",
+  state_of_charge = 0 / 0,
+  time_to_full = 0 / 0,
+}
+local nan_soc = battery.get_battery_info(refresh_opts)
+assert(nan_soc.percentage == nil, "expected nil percentage when state_of_charge is NaN")
+assert(nan_soc.time_remaining == nil, "expected nil time_remaining when time_to_full is NaN")
+local nan_soc_elems = battery.get_status_elements(refresh_opts)
+assert(nan_soc_elems[2].Text == refresh_opts.icons.unknown, "expected unknown icon for NaN state_of_charge")
