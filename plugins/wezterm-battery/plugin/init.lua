@@ -166,7 +166,12 @@ local function fetch_battery_info(opts)
     local battery = batteries[1] -- Use first battery
 
     state.is_present = true
-    state.percentage = math.floor(battery.state_of_charge * 100 + 0.5)
+    local soc = battery.state_of_charge
+    if type(soc) == "number" and soc == soc and soc >= 0 and soc < math.huge then
+      state.percentage = math.floor(soc * 100 + 0.5)
+    else
+      state.percentage = nil
+    end
 
     -- Map WezTerm states to our states
     local state_map = {
@@ -186,7 +191,7 @@ local function fetch_battery_info(opts)
       seconds = battery.time_to_empty
     end
 
-    if seconds and seconds > 0 then
+    if type(seconds) == "number" and seconds > 0 and seconds < math.huge then
       local hours = math.floor(seconds / 3600)
       local mins = math.floor((seconds % 3600) / 60)
       state.time_remaining = string.format("%dh %dm", hours, mins)
