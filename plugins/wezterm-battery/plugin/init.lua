@@ -153,9 +153,13 @@ local resolved_opts = nil
 -- Battery Info Fetching (Cross-platform)
 -- ============================================
 
+local function is_finite_number(value)
+  return type(value) == "number" and value == value and math.abs(value) ~= math.huge
+end
+
 local function fetch_battery_info(opts)
   local now = os.time()
-  if now - state.last_check < opts.cache_ttl then
+  if now >= state.last_check and now - state.last_check < opts.cache_ttl then
     return state
   end
 
@@ -166,7 +170,11 @@ local function fetch_battery_info(opts)
     local battery = batteries[1] -- Use first battery
 
     state.is_present = true
-    state.percentage = math.floor(battery.state_of_charge * 100 + 0.5)
+    if is_finite_number(battery.state_of_charge) then
+      state.percentage = math.max(0, math.min(100, math.floor(battery.state_of_charge * 100 + 0.5)))
+    else
+      state.percentage = nil
+    end
 
     -- Map WezTerm states to our states
     local state_map = {
@@ -186,7 +194,7 @@ local function fetch_battery_info(opts)
       seconds = battery.time_to_empty
     end
 
-    if seconds and seconds > 0 then
+    if is_finite_number(seconds) and seconds > 0 and seconds < 1e12 then
       local hours = math.floor(seconds / 3600)
       local mins = math.floor((seconds % 3600) / 60)
       state.time_remaining = string.format("%dh %dm", hours, mins)
