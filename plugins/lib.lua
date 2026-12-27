@@ -254,7 +254,7 @@ end
 --- @param str string Input string
 --- @return string Trimmed string
 function M.trim(str)
-  return str:gsub("^%s*(.-)%s*$", "%1")
+  return (str:gsub("^%s*(.-)%s*$", "%1"))
 end
 
 --- Truncate string to max length with optional suffix
