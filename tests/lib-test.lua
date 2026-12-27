@@ -123,3 +123,17 @@ local trimmed_list = {}
 local insert_ok, insert_err = pcall(table.insert, trimmed_list, lib.trim("  world  "))
 assert(insert_ok, "table.insert(t, lib.trim(...)) failed: " .. tostring(insert_err))
 assert(trimmed_list[1] == "world")
+
+-- get_temp_file must not leak the empty file created by os.tmpname() when appending a suffix.
+do
+  local suffixed = lib.get_temp_file("test", ".json")
+  local base = suffixed:match("^(.*)%.json$")
+  assert(base ~= nil, "expected .json suffix on temp path: " .. tostring(suffixed))
+  local leaked = io.open(base, "r")
+  if leaked then
+    leaked:close()
+    os.remove(base)
+    error("get_temp_file leaked unsuffixed temp file: " .. base)
+  end
+  os.remove(suffixed)
+end
