@@ -74,7 +74,9 @@ function M.get_temp_file(prefix, suffix)
   
   local tmp_file = os.tmpname()
   if suffix ~= "" then
-    tmp_file = tmp_file .. suffix
+    local suffixed = tmp_file .. suffix
+    os.remove(tmp_file)
+    tmp_file = suffixed
   end
   
   return tmp_file
