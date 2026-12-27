@@ -94,10 +94,15 @@ function M.safe_write_file(path, content)
   end
   
   local ok, err = f:write(content)
-  f:close()
+  local closed, close_err = f:close()
   
   if not ok then
     wezterm.log_error(string.format("[ERROR] Cannot write to %s: %s", path, err))
+    return false
+  end
+
+  if not closed then
+    wezterm.log_error(string.format("[ERROR] Cannot close %s: %s", path, close_err or "unknown error"))
     return false
   end
   

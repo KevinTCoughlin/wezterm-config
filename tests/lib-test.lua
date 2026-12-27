@@ -137,3 +137,30 @@ do
   end
   os.remove(suffixed)
 end
+
+-- safe_write_file must return false and log an error when close() fails (e.g. ENOSPC on flush).
+do
+  local real_open = io.open
+  local logged = {}
+  local real_log_error = wezterm_mock.log_error
+  wezterm_mock.log_error = function(msg)
+    table.insert(logged, msg)
+  end
+  io.open = function()
+    return {
+      write = function()
+        return true
+      end,
+      close = function()
+        return nil, "No space left on device"
+      end,
+    }
+  end
+  local call_ok, write_res = pcall(lib.safe_write_file, "/tmp/should-fail-close", "payload")
+  io.open = real_open
+  wezterm_mock.log_error = real_log_error
+  assert(call_ok, "safe_write_file raised on close failure: " .. tostring(write_res))
+  assert(write_res == false, "safe_write_file must return false when close() fails")
+  assert(#logged > 0 and logged[1]:find("No space left on device", 1, true),
+    "safe_write_file must log close() error, got: " .. tostring(logged[1]))
+end
