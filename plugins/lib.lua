@@ -174,24 +174,25 @@ end
 -- State Management
 -------------------------------------------------------------------------------
 
+local function copy_state(template, state, copies)
+  copies[template] = state
+  for key, value in pairs(template) do
+    if type(value) == "table" then
+      state[key] = copies[value] or copy_state(value, {}, copies)
+    else
+      state[key] = value
+    end
+  end
+  return state
+end
+
 --- Create a state initialization factory
 --- Returns a function that creates fresh state objects
 --- @param template table State template
 --- @return function Factory function that returns fresh state
 function M.create_state_factory(template)
   return function()
-    local state = {}
-    for k, v in pairs(template) do
-      if type(v) == "table" then
-        state[k] = {}
-        for tk, tv in pairs(v) do
-          state[k][tk] = tv
-        end
-      else
-        state[k] = v
-      end
-    end
-    return state
+    return copy_state(template, {}, {})
   end
 end
 
@@ -204,16 +205,7 @@ function M.reset_state(state, template)
       state[k] = nil
     end
   end
-  for k, v in pairs(template) do
-    if type(v) == "table" then
-      state[k] = {}
-      for tk, tv in pairs(v) do
-        state[k][tk] = tv
-      end
-    else
-      state[k] = v
-    end
-  end
+  copy_state(template, state, {})
 end
 
 -------------------------------------------------------------------------------

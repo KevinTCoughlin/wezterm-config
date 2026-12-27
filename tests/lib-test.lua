@@ -44,11 +44,12 @@ local neg = lib.truncate("abcdef", -3, "...")
 assert(neg == "", "expected '', got: " .. tostring(neg))
 
 -- reset_state must copy nested template tables and remove stale keys.
-local template = { count = 0, items = { a = 1 } }
+local template = { count = 0, items = { a = 1, nested = { count = 1 } } }
 local factory = lib.create_state_factory(template)
 local state = factory()
 state.count = 5
 state.items.a = 99
+state.items.nested.count = 2
 state.stale = "should-be-cleared"
 
 lib.reset_state(state, template)
@@ -56,8 +57,11 @@ assert(state.count == 0, "expected count reset to 0")
 assert(state.stale == nil, "expected stale key to be cleared")
 assert(state.items ~= template.items, "reset_state must not alias template nested table")
 assert(state.items.a == 1, "expected nested table reset to template value")
+assert(state.items.nested.count == 1, "factory mutation corrupted nested template value")
 
 state.items.a = 42
+state.items.nested.count = 3
+assert(template.items.nested.count == 1, "reset state shares deeply nested template data")
 assert(template.items.a == 1, "mutating reset state must not corrupt template")
 
 -- A partial override must preserve sibling defaults at every depth.
