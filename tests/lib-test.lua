@@ -107,3 +107,11 @@ do
     "mkdir_p must separate flags from path with '--', got: " .. table.concat(captured_cmd or {}, " "))
   wezterm_mock.run_child_process = nil
 end
+
+-- trim must return a single string, not string.gsub's extra replacement count.
+assert(select("#", lib.trim("  hello  ")) == 1, "trim must return exactly one value")
+assert(lib.trim("  hello  ") == "hello")
+local trimmed_list = {}
+local insert_ok, insert_err = pcall(table.insert, trimmed_list, lib.trim("  world  "))
+assert(insert_ok, "table.insert(t, lib.trim(...)) failed: " .. tostring(insert_err))
+assert(trimmed_list[1] == "world")
