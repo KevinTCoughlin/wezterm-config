@@ -147,7 +147,11 @@ function M.merge_opts(defaults, user_opts)
   for k, v in pairs(defaults) do
     if type(v) == "table" then
       local overrides = user_opts[k]
-      opts[k] = merge_table(v, type(overrides) == "table" and overrides or {})
+      if overrides ~= nil and type(overrides) ~= "table" then
+        opts[k] = overrides
+      else
+        opts[k] = merge_table(v, overrides or {})
+      end
     else
       -- Override scalar values
       if user_opts[k] ~= nil then

@@ -72,6 +72,14 @@ local opts = lib.merge_opts(
 assert(opts.style.text.size == 12, "nested override dropped the default size")
 assert(opts.style.text.bold == false)
 
+-- Explicit false or scalar overrides must replace table defaults at top level too.
+local disabled_top = lib.merge_opts(
+  { style = { text = { bold = true } }, theme = { name = "dark" } },
+  { style = false, theme = "minimal" }
+)
+assert(disabled_top.style == false, "top-level false override over table default was dropped")
+assert(disabled_top.theme == "minimal", "top-level scalar override over table default was dropped")
+
 -- safe_run must validate non-empty command arrays and catch errors raised by
 -- wezterm.run_child_process (e.g., missing or non-executable programs).
 for _, bad_cmd in ipairs({ "ls", {}, 123 }) do
