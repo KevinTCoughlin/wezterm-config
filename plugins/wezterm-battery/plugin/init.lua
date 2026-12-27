@@ -155,7 +155,7 @@ local resolved_opts = nil
 
 local function fetch_battery_info(opts)
   local now = os.time()
-  if now - state.last_check < opts.cache_ttl then
+  if now >= state.last_check and now - state.last_check < opts.cache_ttl then
     return state
   end
 

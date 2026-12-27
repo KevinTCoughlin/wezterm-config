@@ -85,3 +85,33 @@ assert(nan_soc.percentage == nil, "expected nil percentage when state_of_charge 
 assert(nan_soc.time_remaining == nil, "expected nil time_remaining when time_to_full is NaN")
 local nan_soc_elems = battery.get_status_elements(refresh_opts)
 assert(nan_soc_elems[2].Text == refresh_opts.icons.unknown, "expected unknown icon for NaN state_of_charge")
+
+-- Backward clock jumps (e.g. NTP correction) must not freeze cached battery info.
+local saved_time = os.time
+local base_now = saved_time()
+local fake_now = base_now + 100
+os.time = function()
+  return fake_now
+end
+local rollback_ok, rollback_err = pcall(function()
+  local cache_opts = battery.apply_to_config({}, { cache_ttl = 5 })
+  battery_info[1] = {
+    state = "Discharging",
+    state_of_charge = 0.8,
+    time_to_empty = 3600,
+  }
+  local initial = battery.get_battery_info(cache_opts)
+  assert(initial.percentage == 80, "expected initial percentage 80, got " .. tostring(initial.percentage))
+
+  fake_now = base_now
+  battery_info[1] = {
+    state = "Discharging",
+    state_of_charge = 0.4,
+    time_to_empty = 1800,
+  }
+  local after_rollback = battery.get_battery_info(cache_opts)
+  assert(after_rollback.percentage == 40,
+    "expected cache refresh after clock rollback (40), got " .. tostring(after_rollback.percentage))
+end)
+os.time = saved_time
+assert(rollback_ok, rollback_err)
