@@ -148,28 +148,7 @@ end
 --- @param user_opts table|nil User-provided configuration options
 --- @return table Merged configuration
 function M.merge_opts(defaults, user_opts)
-  user_opts = user_opts or {}
-  local opts = {}
-
-  for k, v in pairs(defaults) do
-    if type(v) == "table" then
-      local overrides = user_opts[k]
-      if overrides ~= nil and type(overrides) ~= "table" then
-        opts[k] = overrides
-      else
-        opts[k] = merge_table(v, overrides or {})
-      end
-    else
-      -- Override scalar values
-      if user_opts[k] ~= nil then
-        opts[k] = user_opts[k]
-      else
-        opts[k] = v
-      end
-    end
-  end
-
-  return opts
+  return merge_table(defaults, user_opts or {})
 end
 
 --- Alternative merge using setmetatable (for flat configurations)

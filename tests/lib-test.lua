@@ -72,6 +72,10 @@ local opts = lib.merge_opts(
 assert(opts.style.text.size == 12, "nested override dropped the default size")
 assert(opts.style.text.bold == false)
 
+-- User options without defaults must survive at the top level.
+local extra = lib.merge_opts({}, { enabled = false })
+assert(extra.enabled == false, "merge_opts dropped a user-only top-level option")
+
 -- Explicit false or scalar overrides must replace table defaults at top level too.
 local disabled_top = lib.merge_opts(
   { style = { text = { bold = true } }, theme = { name = "dark" } },
