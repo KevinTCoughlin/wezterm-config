@@ -43,6 +43,14 @@ assert(zero == "", "expected '', got: " .. tostring(zero))
 local neg = lib.truncate("abcdef", -3, "...")
 assert(neg == "", "expected '', got: " .. tostring(neg))
 
+-- Truncating multi-byte UTF-8 text must not split a codepoint mid-sequence.
+local utf8_mid = lib.truncate("café world", 7, "...")
+assert(utf8_mid == "caf...", "expected 'caf...' without splitting 'é', got: " .. tostring(utf8_mid))
+assert(#utf8_mid <= 7, "result exceeded max_len=7: " .. tostring(utf8_mid))
+local utf8_exact = lib.truncate("café world", 8, "...")
+assert(utf8_exact == "café...", "expected 'café...', got: " .. tostring(utf8_exact))
+assert(lib.truncate("café", 4, "") == "caf", "expected 'caf' with empty suffix")
+
 -- reset_state must copy nested template tables and remove stale keys.
 local template = { count = 0, items = { a = 1, nested = { count = 1 } } }
 local factory = lib.create_state_factory(template)

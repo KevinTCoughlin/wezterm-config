@@ -263,7 +263,15 @@ function M.truncate(str, max_len, suffix)
   if max_len <= #suffix then
     return suffix:sub(1, max_len)
   end
-  return str:sub(1, max_len - #suffix) .. suffix
+  local cut = max_len - #suffix
+  while cut > 0 do
+    local next_byte = str:byte(cut + 1)
+    if not next_byte or next_byte < 0x80 or next_byte > 0xBF then
+      break
+    end
+    cut = cut - 1
+  end
+  return str:sub(1, cut) .. suffix
 end
 
 -------------------------------------------------------------------------------
