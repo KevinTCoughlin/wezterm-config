@@ -85,3 +85,28 @@ assert(nan_soc.percentage == nil, "expected nil percentage when state_of_charge 
 assert(nan_soc.time_remaining == nil, "expected nil time_remaining when time_to_full is NaN")
 local nan_soc_elems = battery.get_status_elements(refresh_opts)
 assert(nan_soc_elems[2].Text == refresh_opts.icons.unknown, "expected unknown icon for NaN state_of_charge")
+
+-- Cached battery state must expire when the system clock steps backward.
+do
+  local real_time = os.time
+  local fake_now = 1000
+  os.time = function()
+    return fake_now
+  end
+  local ttl_opts = battery.apply_to_config({}, { cache_ttl = 60 })
+  battery_info[1] = { state = "Charging", state_of_charge = 0.8 }
+  local first = battery.get_battery_info(ttl_opts)
+  local first_pct = first.percentage
+
+  battery_info[1] = { state = "Charging", state_of_charge = 0.25 }
+  fake_now = 1030
+  local within_ttl_pct = battery.get_battery_info(ttl_opts).percentage
+
+  fake_now = 999
+  local after_rollback_pct = battery.get_battery_info(ttl_opts).percentage
+  os.time = real_time
+
+  assert(first_pct == 80, "expected initial percentage 80, got " .. tostring(first_pct))
+  assert(within_ttl_pct == 80, "expected cached percentage 80 within TTL, got " .. tostring(within_ttl_pct))
+  assert(after_rollback_pct == 25, "expected refresh after clock rollback, got " .. tostring(after_rollback_pct))
+end

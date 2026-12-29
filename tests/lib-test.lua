@@ -183,3 +183,21 @@ do
   assert(elems[3] and elems[3].Text == "docs", "expected hyperlink text element")
   assert(elems[4] == "ResetAttributes", "expected trailing ResetAttributes")
 end
+
+-- create_cache must expire cached values when the system clock steps backward.
+do
+  local real_time = os.time
+  local fake_now = 1000
+  os.time = function()
+    return fake_now
+  end
+  local cache = lib.create_cache(60)
+  cache:set("fresh")
+  fake_now = 1030
+  local hit = cache:get()
+  fake_now = 999
+  local after_rollback = cache:get()
+  os.time = real_time
+  assert(hit == "fresh", "expected cache hit within TTL, got: " .. tostring(hit))
+  assert(after_rollback == nil, "cache must expire when clock steps backward, got: " .. tostring(after_rollback))
+end
