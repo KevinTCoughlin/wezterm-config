@@ -11,12 +11,20 @@ local M = {}
 -- Configuration Defaults (Tokyo Night fallback)
 -- ============================================
 
-local home_dir = os.getenv("HOME") or os.getenv("USERPROFILE") or "."
-local user_name = os.getenv("USER") or os.getenv("USERNAME") or "unknown"
+local function non_empty_env(name)
+  local val = os.getenv(name)
+  if val and val ~= "" then
+    return val
+  end
+  return nil
+end
+
+local home_dir = non_empty_env("HOME") or non_empty_env("USERPROFILE") or "."
+local user_name = non_empty_env("USER") or non_empty_env("USERNAME") or "unknown"
 
 local defaults = {
   -- Use XDG_RUNTIME_DIR if available (safer than /tmp), fallback to ~/.cache
-  json_path = (os.getenv("XDG_RUNTIME_DIR") or (home_dir .. "/.cache"))
+  json_path = (non_empty_env("XDG_RUNTIME_DIR") or (home_dir .. "/.cache"))
     .. "/kde-material-you-colors-" .. user_name .. ".json",
   scheme = "dark",
 }

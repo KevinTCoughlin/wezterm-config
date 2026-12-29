@@ -51,3 +51,35 @@ config = {}
 colors = material_you.apply_to_config(config, { json_path = fixture })
 assert(colors.pane_bg == "#000001")
 assert(config.colors.tab_bar.active_tab.bg_color == "#000003")
+
+-- Empty XDG_RUNTIME_DIR / USER env vars must fall back instead of resolving to /kde-...
+do
+  local real_getenv = os.getenv
+  local real_open = io.open
+  local opened_path = nil
+  local env = {
+    XDG_RUNTIME_DIR = "",
+    HOME = "/tmp/myu-home",
+    USER = "",
+    USERNAME = "alice",
+  }
+  os.getenv = function(name)
+    if env[name] ~= nil then
+      return env[name]
+    end
+    return real_getenv(name)
+  end
+  io.open = function(path)
+    opened_path = path
+    return nil
+  end
+  package.loaded["plugins.material-you.init"] = nil
+  local reloaded = require("plugins.material-you.init")
+  reloaded.apply_to_config({})
+  os.getenv = real_getenv
+  io.open = real_open
+  assert(
+    opened_path == "/tmp/myu-home/.cache/kde-material-you-colors-alice.json",
+    "expected fallback cache path when XDG_RUNTIME_DIR/USER are empty, got: " .. tostring(opened_path)
+  )
+end
