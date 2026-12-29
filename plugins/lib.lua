@@ -231,7 +231,7 @@ function M.add_hyperlink(elements, color, text, url)
   if color then
     table.insert(elements, { Foreground = { Color = color } })
   end
-  table.insert(elements, { Attribute = { Hyperlink = url } })
+  table.insert(elements, { Attribute = { Hyperlink = { uri = url, params = {}, implicit = false } } })
   table.insert(elements, { Text = text })
   table.insert(elements, "ResetAttributes")
 end

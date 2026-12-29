@@ -168,3 +168,18 @@ do
   assert(#logged > 0 and logged[1]:find("No space left on device", 1, true),
     "safe_write_file must log close() error, got: " .. tostring(logged[1]))
 end
+
+-- add_hyperlink must emit WezTerm's Hyperlink table shape (uri, params, implicit)
+-- rather than a bare string rejected by wezterm.format().
+do
+  local elems = {}
+  lib.add_hyperlink(elems, "#7aa2f7", "docs", "https://example.com")
+  local attr = elems[2] and elems[2].Attribute
+  local link = attr and attr.Hyperlink
+  assert(type(link) == "table", "add_hyperlink must emit a Hyperlink table, got: " .. type(link))
+  assert(link.uri == "https://example.com", "expected Hyperlink.uri, got: " .. tostring(link.uri))
+  assert(type(link.params) == "table", "expected Hyperlink.params table, got: " .. type(link.params))
+  assert(link.implicit == false, "expected Hyperlink.implicit == false, got: " .. tostring(link.implicit))
+  assert(elems[3] and elems[3].Text == "docs", "expected hyperlink text element")
+  assert(elems[4] == "ResetAttributes", "expected trailing ResetAttributes")
+end
