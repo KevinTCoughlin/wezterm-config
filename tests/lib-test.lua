@@ -51,6 +51,16 @@ local utf8_exact = lib.truncate("café world", 8, "...")
 assert(utf8_exact == "café...", "expected 'café...', got: " .. tostring(utf8_exact))
 assert(lib.truncate("café", 4, "") == "caf", "expected 'caf' with empty suffix")
 
+-- When max_len <= #suffix, multi-byte UTF-8 suffix characters must not be split either.
+local utf8_suf2 = lib.truncate("abcdef", 2, "…")
+assert(utf8_suf2 == "", "expected '' without splitting '…', got: " .. tostring(utf8_suf2))
+local utf8_suf1 = lib.truncate("abcdef", 1, "…")
+assert(utf8_suf1 == "", "expected '' without splitting '…', got: " .. tostring(utf8_suf1))
+local utf8_suf3 = lib.truncate("abcdef", 3, "…")
+assert(utf8_suf3 == "…", "expected intact '…', got: " .. tostring(utf8_suf3))
+local utf8_suf_mix = lib.truncate("abcdef", 3, "a…")
+assert(utf8_suf_mix == "a", "expected 'a' without splitting '…', got: " .. tostring(utf8_suf_mix))
+
 -- reset_state must copy nested template tables and remove stale keys.
 local template = { count = 0, items = { a = 1, nested = { count = 1 } } }
 local factory = lib.create_state_factory(template)

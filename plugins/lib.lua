@@ -247,6 +247,18 @@ function M.trim(str)
   return (str:gsub("^%s*(.-)%s*$", "%1"))
 end
 
+local function utf8_prefix(str, max_bytes)
+  local cut = math.min(#str, max_bytes)
+  while cut > 0 do
+    local next_byte = str:byte(cut + 1)
+    if not next_byte or next_byte < 0x80 or next_byte > 0xBF then
+      break
+    end
+    cut = cut - 1
+  end
+  return str:sub(1, cut)
+end
+
 --- Truncate string to max length with optional suffix
 --- @param str string Input string
 --- @param max_len number Maximum length
@@ -261,17 +273,9 @@ function M.truncate(str, max_len, suffix)
     return str
   end
   if max_len <= #suffix then
-    return suffix:sub(1, max_len)
+    return utf8_prefix(suffix, max_len)
   end
-  local cut = max_len - #suffix
-  while cut > 0 do
-    local next_byte = str:byte(cut + 1)
-    if not next_byte or next_byte < 0x80 or next_byte > 0xBF then
-      break
-    end
-    cut = cut - 1
-  end
-  return str:sub(1, cut) .. suffix
+  return utf8_prefix(str, max_len - #suffix) .. suffix
 end
 
 -------------------------------------------------------------------------------
