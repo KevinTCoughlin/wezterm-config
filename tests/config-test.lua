@@ -99,6 +99,15 @@ assert(format_tab_title({
   },
 }) == " 1:12345678901234567é ")
 
+-- Invalid UTF-8 basenames (e.g., starting with a continuation byte) must not
+-- throw from utf8.offset() when truncating tab titles.
+assert(format_tab_title({
+  tab_index = 0,
+  active_pane = {
+    current_working_dir = { file_path = "/\x801234567890123456789" },
+  },
+}) == " 1:\x8012345678901234567 ")
+
 assert(format_tab_title({
   tab_index = 0,
   active_pane = {
