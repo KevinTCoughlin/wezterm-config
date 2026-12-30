@@ -222,3 +222,16 @@ do
   assert(after_rollback == nil, "cache must expire when clock steps backward, got: " .. tostring(after_rollback))
   assert(after_recovery == nil, "expired cache entry returned when the clock caught up")
 end
+
+-- create_cache must expire cached values when ttl is NaN instead of serving stale data forever.
+do
+  local real_time = os.time
+  os.time = function()
+    return 1000
+  end
+  local cache = lib.create_cache(0 / 0)
+  cache:set("stale")
+  local got = cache:get()
+  os.time = real_time
+  assert(got == nil, "cache with NaN ttl must expire immediately, got: " .. tostring(got))
+end
