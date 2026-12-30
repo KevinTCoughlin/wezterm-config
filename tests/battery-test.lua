@@ -65,6 +65,31 @@ battery_info[1] = {
 local inf_discharge = battery.get_battery_info(refresh_opts)
 assert(inf_discharge.time_remaining == nil, "expected nil time_remaining for infinite discharge time")
 
+-- Huge finite time_to_full/time_to_empty (e.g. f32::MAX from a driver) whose
+-- hours exceed 64-bit signed integer range must yield nil instead of crashing
+-- Lua 5.4 string.format("%d").
+battery_info[1] = {
+  state = "Charging",
+  state_of_charge = 0.5,
+  time_to_full = 1e25,
+}
+local huge_charge = battery.get_battery_info(refresh_opts)
+assert(
+  huge_charge.time_remaining == nil,
+  "expected nil time_remaining for 1e25s charge time, got " .. tostring(huge_charge.time_remaining)
+)
+
+battery_info[1] = {
+  state = "Discharging",
+  state_of_charge = 0.5,
+  time_to_empty = 3.4e38,
+}
+local huge_discharge = battery.get_battery_info(refresh_opts)
+assert(
+  huge_discharge.time_remaining == nil,
+  "expected nil time_remaining for 3.4e38s discharge time, got " .. tostring(huge_discharge.time_remaining)
+)
+
 -- Missing or NaN state_of_charge must fall back to nil percentage / unknown icon.
 battery_info[1] = {
   state = "Unknown",

@@ -194,7 +194,11 @@ local function fetch_battery_info(opts)
     if type(seconds) == "number" and seconds > 0 and seconds < math.huge then
       local hours = math.floor(seconds / 3600)
       local mins = math.floor((seconds % 3600) / 60)
-      state.time_remaining = string.format("%dh %dm", hours, mins)
+      if hours < 2 ^ 63 then
+        state.time_remaining = string.format("%dh %dm", hours, mins)
+      else
+        state.time_remaining = nil
+      end
     else
       state.time_remaining = nil
     end
