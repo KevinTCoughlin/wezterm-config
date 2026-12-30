@@ -59,9 +59,19 @@ wezterm.on("format-tab-title", function(tab)
   local title = basename(cwd and cwd.file_path)
     or basename(pane.foreground_process_name)
     or "term"
-  local cutoff = utf8.offset(title, 19)
-  if cutoff then
+  local ok, cutoff = pcall(utf8.offset, title, 19)
+  if ok and cutoff then
     title = title:sub(1, cutoff - 1)
+  elseif not ok then
+    local cut = math.min(#title, 18)
+    while cut > 0 do
+      local next_byte = title:byte(cut + 1)
+      if not next_byte or next_byte < 0x80 or next_byte > 0xBF then
+        break
+      end
+      cut = cut - 1
+    end
+    title = title:sub(1, cut)
   end
   return string.format(" %d:%s ", tab.tab_index + 1, title)
 end)

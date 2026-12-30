@@ -107,6 +107,22 @@ assert(format_tab_title({
   },
 }) == " 1:project ")
 
+-- A leading invalid UTF-8 continuation byte must not raise inside utf8.offset().
+assert(format_tab_title({
+  tab_index = 0,
+  active_pane = {
+    current_working_dir = { file_path = "/\128" .. string.rep("a", 25) },
+  },
+}) == " 1:\128aaaaaaaaaaaaaaaaa ")
+
+-- The fallback truncation must also keep trailing multi-byte UTF-8 intact.
+assert(format_tab_title({
+  tab_index = 0,
+  active_pane = {
+    current_working_dir = { file_path = "/\128" .. string.rep("a", 16) .. "éx" },
+  },
+}) == " 1:\128aaaaaaaaaaaaaaaa ")
+
 -- WezTerm's embedded Lua omits the `debug` library and provides `wezterm.config_dir`.
 local saved_debug = _G.debug
 local saved_path = package.path
