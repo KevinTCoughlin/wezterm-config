@@ -147,3 +147,21 @@ package.loaded.wezterm = nil
 assert(ok_no_debug, "wezterm.lua failed without debug library: " .. tostring(no_debug_config))
 assert(type(no_debug_config) == "table")
 assert(observed_path:find("/tmp/wezterm-config-test/?.lua;", 1, true), "config_dir was not added to package.path")
+
+-- Quick-select file path pattern must match literal hyphens rather than parsing
+-- ".-/" as the ASCII range '.'..'/'.
+local file_path_pattern
+for _, pattern in ipairs(config.quick_select_patterns or {}) do
+  if pattern:sub(1, 1) == "/" then
+    file_path_pattern = pattern
+  end
+end
+assert(file_path_pattern ~= nil, "missing file path quick_select_patterns entry")
+assert(
+  not file_path_pattern:find("%.%-/", 1),
+  "quick_select file path pattern parses '.-/' as a range excluding '-', got: " .. file_path_pattern
+)
+assert(
+  file_path_pattern:find("%-]", 1) ~= nil or file_path_pattern:find("\\%-", 1, true) ~= nil,
+  "quick_select file path pattern must include a literal '-', got: " .. file_path_pattern
+)

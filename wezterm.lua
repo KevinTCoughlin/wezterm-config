@@ -225,7 +225,7 @@ config.quick_select_patterns = {
   "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", -- UUIDs
   "\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}", -- IPv4
   "[\\w.-]+\\.[a-z]{2,}(?:/[\\w.-]*)*", -- URLs/domains
-  "/[\\w.-/]+", -- file paths
+  "/[\\w./-]+", -- file paths
 }
 
 return config
