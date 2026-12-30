@@ -215,7 +215,10 @@ do
   local hit = cache:get()
   fake_now = 999
   local after_rollback = cache:get()
+  fake_now = 1000
+  local after_recovery = cache:get()
   os.time = real_time
   assert(hit == "fresh", "expected cache hit within TTL, got: " .. tostring(hit))
   assert(after_rollback == nil, "cache must expire when clock steps backward, got: " .. tostring(after_rollback))
+  assert(after_recovery == nil, "expired cache entry returned when the clock caught up")
 end
