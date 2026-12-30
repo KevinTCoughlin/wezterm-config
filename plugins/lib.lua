@@ -295,6 +295,7 @@ function M.create_cache(ttl)
   function cache:get()
     local now = os.time()
     if now < self.last_update or now - self.last_update >= self.ttl then
+      self:invalidate()
       return nil
     end
     return self.data
