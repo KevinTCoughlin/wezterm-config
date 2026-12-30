@@ -111,6 +111,17 @@ assert(nan_soc.time_remaining == nil, "expected nil time_remaining when time_to_
 local nan_soc_elems = battery.get_status_elements(refresh_opts)
 assert(nan_soc_elems[2].Text == refresh_opts.icons.unknown, "expected unknown icon for NaN state_of_charge")
 
+-- Huge finite state_of_charge whose *100 overflows to math.huge must fall back
+-- to nil percentage / unknown icon instead of displaying "inf%".
+battery_info[1] = {
+  state = "Charging",
+  state_of_charge = 1e308,
+}
+local huge_soc = battery.get_battery_info(refresh_opts)
+assert(huge_soc.percentage == nil, "expected nil percentage when state_of_charge overflows, got " .. tostring(huge_soc.percentage))
+local huge_soc_elems = battery.get_status_elements(refresh_opts)
+assert(huge_soc_elems[2].Text == refresh_opts.icons.unknown, "expected unknown icon for overflowing state_of_charge")
+
 -- Cached battery state must expire when the system clock steps backward.
 do
   local real_time = os.time
