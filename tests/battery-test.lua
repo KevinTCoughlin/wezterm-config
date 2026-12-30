@@ -146,3 +146,32 @@ do
   assert(within_ttl_pct == 80, "expected cached percentage 80 within TTL, got " .. tostring(within_ttl_pct))
   assert(after_rollback_pct == 25, "expected refresh after clock rollback, got " .. tostring(after_rollback_pct))
 end
+
+-- Uninitialized battery state (last_check == 0) must still fetch on the first
+-- call even when cache_ttl is math.huge or os.time() is 0.
+do
+  package.loaded["plugins.wezterm-battery/plugin/init"] = nil
+  local fresh_battery = require("plugins.wezterm-battery/plugin/init")
+  local huge_ttl_opts = fresh_battery.apply_to_config({}, { cache_ttl = math.huge })
+  battery_info[1] = { state = "Charging", state_of_charge = 0.6 }
+  local first = fresh_battery.get_battery_info(huge_ttl_opts)
+  assert(first.is_present == true, "expected initial fetch with cache_ttl=math.huge")
+  assert(first.percentage == 60, "expected percentage 60 on initial fetch, got " .. tostring(first.percentage))
+
+  battery_info[1] = { state = "Charging", state_of_charge = 0.3 }
+  local cached = fresh_battery.get_battery_info(huge_ttl_opts)
+  assert(cached.percentage == 60, "expected cached percentage 60 with cache_ttl=math.huge, got " .. tostring(cached.percentage))
+
+  local real_time = os.time
+  os.time = function()
+    return 0
+  end
+  package.loaded["plugins.wezterm-battery/plugin/init"] = nil
+  local epoch_zero_battery = require("plugins.wezterm-battery/plugin/init")
+  local default_opts = epoch_zero_battery.apply_to_config({}, { cache_ttl = 5 })
+  battery_info[1] = { state = "Discharging", state_of_charge = 0.45 }
+  local epoch_zero_info = epoch_zero_battery.get_battery_info(default_opts)
+  os.time = real_time
+  assert(epoch_zero_info.is_present == true, "expected initial fetch when os.time() == 0")
+  assert(epoch_zero_info.percentage == 45, "expected percentage 45 when os.time() == 0, got " .. tostring(epoch_zero_info.percentage))
+end
