@@ -168,7 +168,8 @@ local function fetch_battery_info(opts)
     state.is_present = true
     local soc = battery.state_of_charge
     if type(soc) == "number" and soc == soc and soc >= 0 and soc < math.huge then
-      state.percentage = math.floor(soc * 100 + 0.5)
+      local pct = math.floor(soc * 100 + 0.5)
+      state.percentage = pct < math.huge and pct or nil
     else
       state.percentage = nil
     end
